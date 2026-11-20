@@ -49,6 +49,7 @@ def create_app() -> Flask:
         return {
             "GAP_LABELS": bathy.GAP_STATUS_LABELS,
             "TILE_LABELS": bathy.TILE_STATUS_LABELS,
+            "CELL_LABELS": bathy.CELL_STATUS_LABELS,
         }
 
     @app.route("/")
@@ -108,22 +109,23 @@ def create_app() -> Flask:
             flash("请选择要上传的 CSV 文件", "error")
             return redirect(url_for("upload_form", tr=tr, tc=tc))
         try:
-            missing = bathy.parse_depth_csv(file.read())
+            depths = bathy.parse_depth_values(file.read())
         except ValueError as exc:
-            # 校验失败：不写库，交图状态与清单都保留原状
+            # 校验失败：不写库，交图状态、清单与概览都保留原状
             flash(f"CSV 校验失败，未作任何更改：{exc}", "error")
             return redirect(url_for("upload_form", tr=tr, tc=tc))
+        missing = bathy.missing_cells(depths)
         replaced = tile["status"] == bathy.STATUS_DELIVERED
         with write_lock:
             try:
-                with conn:  # 交图状态与缺测片清单同事务，失败一起回滚
-                    bathy.recompute_tile(conn, tr, tc, missing)
+                with conn:  # 交图状态、缺测片清单与各档概览同事务，失败一起回滚
+                    bathy.recompute_tile(conn, tr, tc, missing, depths)
             except Exception as exc:  # 任何失败都必须保留原状
                 flash(f"交图失败，已保留原状：{exc}", "error")
                 return redirect(url_for("upload_form", tr=tr, tc=tc))
         flash(
             f"瓦片 ({tr}, {tc}) {'换交' if replaced else '交图'}成功："
-            f"缺测 {len(missing)} 格，缺测片清单已更新",
+            f"缺测 {len(missing)} 格，缺测片清单与概览已更新",
             "success")
         return redirect(url_for("gaps"))
 
@@ -158,6 +160,73 @@ def create_app() -> Flask:
                 1 for it in items if it["status"] == bathy.GAP_PENDING_RESURVEY),
         }
         return render_template("gaps.html", gaps=items, summary=summary)
+
+    # ---------------- 粗格概览 ----------------
+
+    def _parse_bound(name):
+        """读取可选的粗格行列边界；空串表示不限。"""
+        raw = (request.args.get(name) or "").strip()
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except ValueError:
+            raise ValueError(f"{name} 必须是整数")
+
+    def _overview_args():
+        raw = request.args.get("size", str(bathy.COARSE_SIZES[0]))
+        try:
+            size = int(raw)
+        except ValueError:
+            raise ValueError("粗格边长必须是整数")
+        return bathy.validate_coarse_size(size)
+
+    @app.route("/overview")
+    def overview():
+        try:
+            size = _overview_args()
+            row_min = _parse_bound("row_min")
+            row_max = _parse_bound("row_max")
+            col_min = _parse_bound("col_min")
+            col_max = _parse_bound("col_max")
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("overview"))
+        # 直读已保存的概览，核算期间仍可看到上次提交成功的结果。
+        # 显式开启只读事务，保证列表与统计来自同一个 WAL 快照。
+        conn = get_db()
+        conn.execute("BEGIN")
+        try:
+            rows = bathy.overview_rows(
+                conn, size, row_min, row_max, col_min, col_max)
+            summary = bathy.overview_summary(conn, size)
+        finally:
+            conn.rollback()  # 只读事务，不写库
+        filters = {
+            "row_min": row_min, "row_max": row_max,
+            "col_min": col_min, "col_max": col_max,
+        }
+        return render_template(
+            "overview.html", size=size, rows=rows, summary=summary,
+            filters=filters, sizes=bathy.COARSE_SIZES)
+
+    @app.route("/overview.csv")
+    def overview_csv():
+        try:
+            size = _overview_args()
+            row_min = _parse_bound("row_min")
+            row_max = _parse_bound("row_max")
+            col_min = _parse_bound("col_min")
+            col_max = _parse_bound("col_max")
+            text = bathy.overview_csv(
+                get_db(), size, row_min, row_max, col_min, col_max)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("overview"))
+        response = app.response_class(text, mimetype="text/csv")
+        response.headers["Content-Disposition"] = (
+            f'attachment; filename="overview_{size}.csv"')
+        return response
 
     return app
 

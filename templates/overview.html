@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}粗格概览 - 测深成果分片质检{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>粗格选择</h2>
+  <form class="inline" method="get" action="{{ url_for('overview') }}">
+    <label>粗格边长
+      <select name="size">
+        {% for s in sizes %}
+        <option value="{{ s }}" {{ 'selected' if s == size else '' }}>{{ s }} 格见方</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>行 <input type="number" name="row_min" value="{{ filters.row_min if filters.row_min is not none else '' }}" placeholder="起"></label>
+    <label>至 <input type="number" name="row_max" value="{{ filters.row_max if filters.row_max is not none else '' }}" placeholder="止"></label>
+    <label>列 <input type="number" name="col_min" value="{{ filters.col_min if filters.col_min is not none else '' }}" placeholder="起"></label>
+    <label>至 <input type="number" name="col_max" value="{{ filters.col_max if filters.col_max is not none else '' }}" placeholder="止"></label>
+    <button type="submit">查看</button>
+    <button type="submit" formaction="{{ url_for('overview_csv') }}">下载 CSV</button>
+  </form>
+  <p class="muted">
+    各档网格以全局原点对齐，只列出与应交瓦片重叠的粗格。每格取覆盖范围内最浅的实测水深及其全局格网坐标；
+    同深先取行号较小者，再比列号；没有实测时水深和坐标留空。行列范围含两端，留空表示不限。
+  </p>
+</div>
+<div class="summary">
+  <div class="chip"><b>{{ size }}</b>粗格边长（格）</div>
+  <div class="chip"><b>{{ summary.measured }}</b>实测</div>
+  <div class="chip"><b>{{ summary.missing_delivered }}</b>已交缺测</div>
+  <div class="chip"><b>{{ summary.missing_expected }}</b>应交未交</div>
+  <div class="chip"><b>{{ summary.unknown }}</b>水深未知</div>
+  <div class="chip"><b>{{ summary.total }}</b>粗格总数</div>
+</div>
+<div class="card">
+  <h2>粗格概览</h2>
+  <table>
+    <thead>
+      <tr><th>粗格行</th><th>粗格列</th><th>最浅水深</th><th>水深点行</th><th>水深点列</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.coarse_row }}</td>
+        <td>{{ r.coarse_col }}</td>
+        <td>{{ '%.3f'|format(r.min_depth) if r.min_depth is not none else '' }}</td>
+        <td>{{ r.depth_row if r.depth_row is not none else '' }}</td>
+        <td>{{ r.depth_col if r.depth_col is not none else '' }}</td>
+        <td>{{ CELL_LABELS[r.cell_status] }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">当前范围内没有粗格</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">
+    概览在每次录入应交瓦片或交图时与交图状态、缺测片清单一同核算，本页与下载只读取已保存的结果；
+    核算期间仍可查看和下载上一次成功核算的概览。
+  </p>
+</div>
+{% endblock %}
