@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}交图 - 测深成果分片质检{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>瓦片 ({{ tile.tile_row }}, {{ tile.tile_col }}) {{ '换交' if tile.status == 'delivered' else '交图' }}</h2>
+  <p class="muted">
+    上传 64×64 水深 CSV（UTF-8 编码，空单元格表示缺测）。
+    {% if tile.status == 'delivered' %}
+      该瓦片已于 {{ tile.delivered_at }} 交付（缺测 {{ tile.missing_count }} 格），本次上传将整体替换旧格网。
+    {% endif %}
+    提交后只扫描本次上传的格网，与之相连的缺测片（含其他瓦片上的）会随之合并、拆分或改变状态；
+    若校验或核算失败，交图状态与缺测片清单均保留原状。
+  </p>
+  <form class="inline" method="post" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <button type="submit">上传并核算</button>
+    <a class="btn plain" href="{{ url_for('tiles') }}">返回</a>
+  </form>
+</div>
+{% endblock %}

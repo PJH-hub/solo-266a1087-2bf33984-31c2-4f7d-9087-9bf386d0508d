@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}应交瓦片 - 测深成果分片质检{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>录入应交瓦片</h2>
+  <form class="inline" method="post" action="{{ url_for('add_tile') }}">
+    <label>行 <input type="number" name="tile_row" required></label>
+    <label>列 <input type="number" name="tile_col" required></label>
+    <button type="submit">录入</button>
+  </form>
+  <p class="muted">录入后方可按坐标交图。新录入的应交瓦片若沿边碰到既有缺测片，该片会改标为“待核”。</p>
+</div>
+<div class="card">
+  <h2>应交瓦片清单（{{ tiles|length }}）</h2>
+  <table>
+    <thead>
+      <tr><th>行</th><th>列</th><th>状态</th><th>缺测格数</th><th>交图时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {% for t in tiles %}
+      <tr>
+        <td>{{ t.tile_row }}</td>
+        <td>{{ t.tile_col }}</td>
+        <td>
+          <span class="badge {{ 'badge-delivered' if t.status == 'delivered' else 'badge-expected' }}">
+            {{ TILE_LABELS[t.status] }}
+          </span>
+        </td>
+        <td>{{ t.missing_count if t.status == 'delivered' else '—' }}</td>
+        <td>{{ t.delivered_at or '—' }}</td>
+        <td>
+          <a class="btn" href="{{ url_for('upload_form', tr=t.tile_row, tc=t.tile_col) }}">
+            {{ '换交' if t.status == 'delivered' else '交图' }}
+          </a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">尚未录入应交瓦片</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

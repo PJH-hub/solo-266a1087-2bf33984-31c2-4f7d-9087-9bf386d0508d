@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}缺测片清单 - 测深成果分片质检{% endblock %}
+{% block content %}
+<div class="summary">
+  <div class="chip"><b>{{ summary.total }}</b>缺测片总数</div>
+  <div class="chip"><b>{{ summary.pending_check }}</b>待核（等邻片）</div>
+  <div class="chip"><b>{{ summary.pending_resurvey }}</b>待补测（可安排）</div>
+</div>
+<div class="card">
+  <h2>缺测片清单</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>编号</th><th>状态</th><th>行范围</th><th>列范围</th>
+        <th>格数</th><th>相邻未交瓦片</th><th>核算时间</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for g in gaps %}
+      <tr>
+        <td>#{{ g.gap_id }}</td>
+        <td>
+          <span class="badge {{ 'badge-check' if g.status == 'pending_check' else 'badge-resurvey' }}">
+            {{ GAP_LABELS[g.status] }}
+          </span>
+        </td>
+        <td>{{ g.min_row }} ~ {{ g.max_row }}</td>
+        <td>{{ g.min_col }} ~ {{ g.max_col }}</td>
+        <td>{{ g.cell_count }}</td>
+        <td>
+          {% if g.adjacent %}
+            {% for t in g.adjacent %}({{ t[0] }}, {{ t[1] }}){{ '、' if not loop.last }}{% endfor %}
+          {% else %}
+            —
+          {% endif %}
+        </td>
+        <td>{{ g.updated_at }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">当前没有缺测片</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">
+    待核：缺测片沿边碰到应交未交瓦片，需等邻片交付后再定；待补测：可直接安排补测。
+    清单在每次交图/换交时核算并随交图状态一同更新，本页只读取已算好的结果。
+  </p>
+</div>
+{% endblock %}

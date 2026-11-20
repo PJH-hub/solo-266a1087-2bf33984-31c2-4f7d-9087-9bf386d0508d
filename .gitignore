@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+bathy.db*
+.venv/
+sample_data/

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}测深成果分片质检{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #f4f6f8; color: #1f2933; }
+    header { background: #0f4c81; color: #fff; padding: 14px 24px; display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; }
+    header h1 { font-size: 18px; margin: 0; }
+    nav a { color: #cfe3f5; text-decoration: none; margin-right: 16px; font-size: 14px; }
+    nav a:hover { color: #fff; text-decoration: underline; }
+    main { max-width: 1080px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+    .card h2 { margin-top: 0; font-size: 16px; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+    tr:hover td { background: #f8fafc; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge-check { background: #fef3c7; color: #92400e; }
+    .badge-resurvey { background: #dbeafe; color: #1d4ed8; }
+    .badge-expected { background: #e2e8f0; color: #475569; }
+    .badge-delivered { background: #dcfce7; color: #166534; }
+    .flash { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+    .flash.success { background: #dcfce7; color: #166534; }
+    .flash.error { background: #fee2e2; color: #b91c1c; }
+    form.inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type=number] { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; width: 110px; }
+    input[type=file] { font-size: 14px; }
+    button, .btn { background: #0f4c81; color: #fff; border: none; border-radius: 6px; padding: 7px 14px; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+    button:hover, .btn:hover { background: #1565a5; }
+    .btn.plain { background: #94a3b8; }
+    .muted { color: #64748b; font-size: 13px; }
+    .summary { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .summary .chip { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 18px; font-size: 14px; color: #475569; }
+    .summary .chip b { font-size: 20px; display: block; color: #1f2933; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>测深成果分片交付质检</h1>
+  <nav>
+    <a href="{{ url_for('gaps') }}">缺测片清单</a>
+    <a href="{{ url_for('tiles') }}">应交瓦片</a>
+  </nav>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
